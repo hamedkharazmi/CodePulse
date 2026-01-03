@@ -4,9 +4,10 @@ from dotenv import load_dotenv
 
 from src.ingestion.github_repo import ingest_repository, ingest_local_repo
 from src.preprocessing.pipeline import prepare_commit_chunks
-from src.search.search_engine import CommitSearchEngine
-from src.agent.search_agent import init_agent
+from src.search.search_engine import SearchEngine
+from src.agent.search_agent import init_search_agent
 from src.logs.logger import log_interaction_to_file
+from src.orchestration.pipeline import CodePulsePipeline
 
 
 # OWNER = "hamedkharazmi"
@@ -16,22 +17,22 @@ from src.logs.logger import log_interaction_to_file
 
 def initialize_engine():
     print("Initializing Search Engine...")
-    engine = CommitSearchEngine()
+    engine = SearchEngine()
     print("Search Engine initialized successfully!")
     return engine
 
 
 def initialize_agent(engine):
     print("Initializing search agent...")
-    agent = init_agent(engine)
+    agent = init_search_agent(engine)
     print("Agent initialized successfully!")
     return agent
 
 
-def main():
+async def main():
     load_dotenv()
     engine = initialize_engine()
-    agent = initialize_agent(engine)
+    agent = CodePulsePipeline(engine)
     print("\nReady to answer your questions!")
     print("Type 'stop' to exit the program.\n")
 
@@ -42,10 +43,9 @@ def main():
             break
 
         print("Processing your question...")
-        response = asyncio.run(agent.run(user_prompt=question))
-        log_interaction_to_file(agent, response.new_messages())
-
-        print("\nResponse:\n", response.output)
+        response = await agent.run(question)
+        # log_interaction_to_file(agent, response)
+        print("\nResponse:\n", response)
         print("\n" + "="*50 + "\n")
 
     # OWNER = "hamedkharazmi"
@@ -61,7 +61,7 @@ def main():
 
     # docs = ingest_local_repo("C:\\Users\\Hamed\\Desktop\\smart-test-analyzer\\impactscope")
 
-    # engine = CommitSearchEngine()
+    # engine = SearchEngine()
     # # engine.add_chunks(all_chunks)
 
     # query = "impact analysis roadmap"
@@ -75,4 +75,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

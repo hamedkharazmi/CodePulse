@@ -6,7 +6,7 @@ import chromadb
 from sentence_transformers import SentenceTransformer
 
 
-class CommitSearchEngine:
+class SearchEngine:
     def __init__(
         self,
         embedding_model_name: str = "multi-qa-distilbert-cos-v1",

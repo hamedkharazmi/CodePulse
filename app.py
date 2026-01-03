@@ -2,8 +2,8 @@ import streamlit as st
 import asyncio
 from dotenv import load_dotenv
 
-from src.search.search_engine import CommitSearchEngine
-from src.agent.search_agent import init_agent
+from src.search.search_engine import SearchEngine
+from src.agent.search_agent import init_search_agent
 
 
 # --- Initialization ---
@@ -12,10 +12,10 @@ def initialize_agent():
     load_dotenv()
 
     st.write("🔄 Initializing commit search engine...")
-    engine = CommitSearchEngine()
+    engine = SearchEngine()
 
     st.write("🤖 Initializing agent...")
-    agent = init_agent(engine)
+    agent = init_search_agent(engine)
 
     return agent
 

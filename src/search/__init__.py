@@ -1,1 +1,1 @@
-from .search_engine import CommitSearchEngine
+from .search_engine import SearchEngine
