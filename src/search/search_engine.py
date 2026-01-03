@@ -1,9 +1,10 @@
+import chromadb
 import hashlib
 import json
 from typing import List, Dict, Optional
-
-import chromadb
 from sentence_transformers import SentenceTransformer
+
+from .helpers.metadata_filtering import apply_metadata_filters
 
 
 class SearchEngine:
@@ -66,15 +67,20 @@ class SearchEngine:
         n_results: int = 5,
         metadata_filter: Optional[Dict] = None,
     ) -> List[Dict]:
+
         query_embedding = self._embed_texts([query])[0]
 
-        results = self.collection.query(
+        raw = self.collection.query(
             query_embeddings=[query_embedding],
-            n_results=n_results,
-            where=metadata_filter,
+            n_results=50,
+            where=None,
         )
 
-        return [
+        docs = [
             {"text": t, "metadata": m}
-            for t, m in zip(results["documents"][0], results["metadatas"][0])
+            for t, m in zip(raw["documents"][0], raw["metadatas"][0])
         ]
+
+        docs = apply_metadata_filters(docs, metadata_filter or {})
+
+        return docs[:n_results]
