@@ -1,13 +1,13 @@
 # import os
 # import asyncio
-from dotenv import load_dotenv
+# from dotenv import load_dotenv
 
 # from src.ingestion.github_repo import ingest_repository, ingest_local_repo
 # from src.preprocessing.pipeline import prepare_commit_chunks
 # from src.search.search_engine import SearchEngine
-# from src.agent.search_agent import init_search_agent
+# # from src.agent.search_agent import init_search_agent
 # from src.logs.logger import log_interaction_to_file
-# from src.orchestration.pipeline import CodePulsePipeline
+# # from src.orchestration.pipeline import CodePulsePipeline
 
 
 # # OWNER = "hamedkharazmi"
@@ -31,22 +31,24 @@ from dotenv import load_dotenv
 
 # async def main():
 #     load_dotenv()
-#     engine = initialize_engine()
-#     agent = CodePulsePipeline(engine)
-#     print("\nReady to answer your questions!")
-#     print("Type 'stop' to exit the program.\n")
+#     # engine = initialize_engine()
+#     # agent = CodePulsePipeline(engine)
+#     # print("\nReady to answer your questions!")
+#     # print("Type 'stop' to exit the program.\n")
 
-#     while True:
-#         question = input("Your question: ")
-#         if question.strip().lower() == 'stop':
-#             print("Goodbye!")
-#             break
+#     # while True:
+#     #     question = input("Your question: ")
+#     #     if question.strip().lower() == 'stop':
+#     #         print("Goodbye!")
+#     #         break
 
-#         print("Processing your question...")
-#         response = await agent.run(question)
-#         # log_interaction_to_file(agent, response)
-#         print("\nResponse:\n", response)
-#         print("\n" + "="*50 + "\n")
+#     #     print("Processing your question...")
+#     #     response = await agent.run(question)
+#     #     # log_interaction_to_file(agent, response)
+#     #     print("\nResponse:\n", response)
+#     #     print("\n" + "="*50 + "\n")
+
+
 
 #     # OWNER = "hamedkharazmi"
 #     # REPO = "Impact-Scope"
@@ -59,26 +61,35 @@ from dotenv import load_dotenv
 #     #     token=GITHUB_TOKEN
 #     # )
 
-#     # docs = ingest_local_repo("C:\\Users\\Hamed\\Desktop\\smart-test-analyzer\\impactscope")
+#     print('Ingesting local repository...')
+#     docs = ingest_local_repo("C:\\Users\\Hamed\\Desktop\\smart-test-analyzer\\impactscope")
+#     print(f'Ingested {len(docs)} documents from the repository.')
 
-#     # engine = SearchEngine()
-#     # # engine.add_chunks(all_chunks)
+#     chunks = prepare_commit_chunks(docs, use_llm=True)
+#     print(f'Prepared {len(chunks)} chunks from the documents.')
 
-#     # query = "impact analysis roadmap"
-#     # results = engine.search(
-#     #     query=query,
-#     #     n_results=5,
-#     #     # metadata_filter={"repo": "Impact-Scope"}
-#     # )
-#     # print(f"Search results for '{query}':")
-#     # print(results)
+#     engine = SearchEngine()
+#     engine.add_chunks(chunks)
+#     print('Chunks added to the search engine.')
+
+#     query = "impact analysis roadmap"
+#     results = engine.search(
+#         query=query,
+#         # n_results=5,
+#         # metadata_filter={"repo": "Impact-Scope"}
+#     )
+#     print(f"Search results for '{query}':")
+#     print(results)
 
 
 # if __name__ == "__main__":
 #     asyncio.run(main())
 
 
+
+
 import asyncio
+from dotenv import load_dotenv
 from src.search.search_engine import SearchEngine
 from src.agent.codepulse_agent import CodePulseAgent
 

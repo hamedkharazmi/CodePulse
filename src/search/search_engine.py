@@ -4,8 +4,6 @@ import json
 from typing import List, Dict, Optional
 from sentence_transformers import SentenceTransformer
 
-from .helpers.metadata_filtering import apply_metadata_filters
-
 
 class SearchEngine:
     def __init__(
@@ -67,13 +65,18 @@ class SearchEngine:
         n_results: int = 5,
         metadata_filter: Optional[Dict] = None,
     ) -> List[Dict]:
-
+        """
+        Full DB-level filtering.
+        metadata_filter: can contain ANY metadata keys
+        Example:
+            {"author": "alice", "commit_ts": {"$gte": 1704067200, "$lte": 1704326400}}
+        """
         query_embedding = self._embed_texts([query])[0]
 
         raw = self.collection.query(
             query_embeddings=[query_embedding],
-            n_results=50,
-            where=None,
+            n_results=(n_results * 5) if n_results is not None else 1000,  # fetch more for internal ranking
+            where=metadata_filter or None,
         )
 
         docs = [
@@ -81,6 +84,4 @@ class SearchEngine:
             for t, m in zip(raw["documents"][0], raw["metadatas"][0])
         ]
 
-        docs = apply_metadata_filters(docs, metadata_filter or {})
-
-        return docs[:n_results]
+        return docs[:n_results] if n_results is not None else docs

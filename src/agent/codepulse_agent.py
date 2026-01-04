@@ -2,6 +2,7 @@ from pydantic_ai import Agent
 from .state import ConversationState
 from .tools.query_analysis import analyze_query
 from .tools.commit_search import CommitSearchTool
+from .tools.current_date import get_current_date
 
 
 SYSTEM_PROMPT = """
@@ -18,8 +19,11 @@ Rules:
 - Prefer factual answers grounded in commit data.
 - Keep responses concise and structured.
 - Do not speculate beyond commit evidence.
+- Before answering any question involving time (hour, day, week, month, ...), call get_current_date().
+- You MUST NOT answer questions about repository activity, time, authors, or changes
+  unless commit_search has been called successfully.
+- NEVER use model knowledge cutoff or external knowledge.
 """
-
 
 class CodePulseAgent:
     def __init__(self, search_engine):
@@ -33,6 +37,7 @@ class CodePulseAgent:
             tools=[
                 analyze_query,
                 commit_search.search_commits,
+                get_current_date
             ],
             model="gpt-4o-mini",
         )

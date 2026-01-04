@@ -1,5 +1,6 @@
 from typing import Dict, Optional
 from src.types.types import TimeScope
+from datetime import datetime
 
 
 def timescope_to_metadata(time_scope: Optional[TimeScope]) -> Dict:
@@ -10,20 +11,20 @@ def timescope_to_metadata(time_scope: Optional[TimeScope]) -> Dict:
     if not time_scope:
         return {}
 
-    filters = {}
-
-    if time_scope.type == "COMMITS":
-        filters["last_n_commits"] = int(time_scope.value)
-
-    elif time_scope.type == "DATE_RANGE":
+    if time_scope.type == "DATE_RANGE":
         try:
             start, end = map(str.strip, time_scope.value.split("to"))
-            filters["start_date"] = start
-            filters["end_date"] = end
-        except ValueError:
-            pass
 
-    elif time_scope.type == "TAG":
-        filters["since_tag"] = time_scope.value
+            start_ts = int(datetime.fromisoformat(start).timestamp())
+            end_ts = int(datetime.fromisoformat(end).timestamp())
 
-    return filters
+            return {
+                "$and": [
+                    {"commit_ts": {"$gte": start_ts}},
+                    {"commit_ts": {"$lte": end_ts}},
+                ]
+            }
+        except Exception:
+            return {}
+
+    return {}

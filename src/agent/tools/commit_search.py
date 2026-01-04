@@ -10,7 +10,7 @@ class CommitSearchTool:
     def search_commits(
         self,
         query: str,
-        k: Optional[int] = None,
+        search_k: Optional[int] = None,
         metadata_filter: Optional[Dict[str, str]] = None,
         time_scope: Optional[TimeScope] = None
     ) -> List[Dict]:
@@ -21,8 +21,8 @@ class CommitSearchTool:
         - query: The natural language question from the user.
         - search_k: Suggested number of commits to retrieve.
           * Normally comes from analyze_query output
-          * Can be null → engine will apply default
-        - metadata_filter: Optional dictionary of constraints (repo, author, sha, filename, date_range)
+          * Can be null → engine will apply maximum value.
+        - metadata_filter: Optional dictionary of constraints (author, sha, repo, files_changed, commit_date, additions, deletions, total_changes)
           * Normally comes from analyze_query output
           * Can be null → no filtering applied
 
@@ -38,6 +38,6 @@ class CommitSearchTool:
 
         return self.engine.search(
             query=query,
-            n_results=k or 5,
+            n_results=search_k,
             metadata_filter=filters,
         )
