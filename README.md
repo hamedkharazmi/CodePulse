@@ -2,6 +2,8 @@
 
 **An AI onboarding assistant that explains how and why a codebase evolved.**
 
+**Tech:** Python · LLMs · ChromaDB · GitPython · Streamlit
+
 CodePulse treats a repository’s git history as a *knowledge base*, not just a log of changes. It answers questions about **intent, impact, and evolution** of a codebase — the things that are usually lost between commits.
 
 ![Demo](./images/demo.gif)
@@ -52,6 +54,53 @@ This keeps answers grounded in real repository data.
 
 ---
 
+## How it works (Technical Overview)
+
+CodePulse implements a multi-stage pipeline that transforms Git commit history into a searchable and queryable knowledge base, enabling intent-aware reasoning over code evolution.
+
+### Commit ingestion and preprocessing
+Commits are extracted from local repositories using GitPython. Each commit is represented as a document containing:
+- Commit message and diff content
+- Changed files
+- Metadata such as author, SHA, timestamp, and change statistics
+
+Large or multi-file commits are split into smaller chunks to respect LLM context limits. Chunking is performed using sliding windows or logical segmentation to preserve semantic continuity within diffs.
+
+### Storage and indexing
+Preprocessed commit chunks are embedded and stored in a persistent ChromaDB instance (`./chroma_db/`).  
+In addition to vector similarity, rich metadata is retained to enable filtering by repository, author, files, timestamps, and change magnitude.
+
+### Query analysis and search mode selection
+User queries are analyzed by an agent tool to:
+- classify intent (e.g. regression analysis, historical evolution, ownership, general inquiry)
+- extract time constraints or scope hints
+- determine the appropriate retrieval strategy
+
+Depending on the query, the system dynamically switches between:
+- **Semantic retrieval**, optimized for behavioral or functional questions
+- **Time-based retrieval**, optimized for chronological or regression-style queries
+
+### Retrieval and ranking
+Retrieved candidates are ranked using a weighted strategy that considers:
+- semantic relevance
+- recency
+- size of change
+- filename matching
+
+Results are deduplicated at the commit level, merged across chunks, and compressed to fit within response context limits while preserving evidence markers.
+
+### Agent orchestration and response generation
+A central agent coordinates query analysis, retrieval, and response generation.  
+Responses are generated strictly from retrieved commit evidence and include references to commit SHAs and affected files.
+
+Conversation state is preserved to support follow-up questions without reprocessing unchanged context.
+
+### Interfaces and logging
+Both the CLI (`main.py`) and Streamlit UI (`app.py`) share the same core pipeline and agent logic.  
+All interactions are logged as structured JSON for debugging and evaluation purposes.
+
+---
+
 ## What CodePulse is NOT
 
 * ❌ A replacement for GitHub Copilot
@@ -87,7 +136,7 @@ CodePulse/
 │   ├── ingestion/       # Commit loading and preprocessing
 │   ├── search/          # Commit search and ranking
 │   ├── valuation/       # Valuation-related logic
-│   └── logs/            # Interaction logs
+│   └── logs/            # Structured JSON interaction logs
 ```
 
 ---
