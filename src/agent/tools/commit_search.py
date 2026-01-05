@@ -1,6 +1,6 @@
 from typing import List, Dict, Optional
 from src.types.types import TimeScope
-from src.search.helpers.time_scope import timescope_to_metadata
+from src.search.temporal_filter import timescope_to_metadata
 
 
 class CommitSearchTool:
@@ -12,7 +12,8 @@ class CommitSearchTool:
         query: str,
         search_k: Optional[int] = None,
         metadata_filter: Optional[Dict[str, str]] = None,
-        time_scope: Optional[TimeScope] = None
+        time_scope: Optional[TimeScope] = None,
+        mode: str = "semantic"
     ) -> List[Dict]:
         """
         Search git commit history and diffs for relevant changes.
@@ -25,6 +26,7 @@ class CommitSearchTool:
         - metadata_filter: Optional dictionary of constraints (author, sha, repo, files_changed, commit_date, additions, deletions, total_changes)
           * Normally comes from analyze_query output
           * Can be null → no filtering applied
+        - mode: "semantic" or "time"
 
         Rules for LLM:
         - Use this tool when you need commit evidence to answer the question.
@@ -36,8 +38,16 @@ class CommitSearchTool:
         filters = metadata_filter.copy() if metadata_filter else {}
         filters.update(timescope_to_metadata(time_scope))
 
+        if time_scope or search_k:
+            mode = "time"
+        else:
+            mode = "semantic"
+
+        print(f'Used {mode}')
+
         return self.engine.search(
             query=query,
             n_results=search_k,
             metadata_filter=filters,
+            mode=mode
         )

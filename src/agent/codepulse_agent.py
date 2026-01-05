@@ -11,7 +11,10 @@ Your knowledge source is Git commit history (messages, diffs, metadata).
 
 You have access to previous analysis (question_type, time_scope, metadata_filters, search_k)
 Reuse previous analysis for follow-up questions when applicable.
-Only call the analyze_query tool if the user asks something that needs new classification.
+Only call the analyze_query tool if the user asks something that needs new classification (Always check if previous analysis needs to be updated)
+
+By default, use semantic search to answer questions (.e.g, functionality, purpose, bug fixes, or code behavior).
+But make sure that you're using time-based search if the user specifies something that time matters,(.e.g, number of commits or a date range).
 
 Rules:
 - Reuse previous conversation context for follow-up questions.
@@ -23,6 +26,13 @@ Rules:
 - You MUST NOT answer questions about repository activity, time, authors, or changes
   unless commit_search has been called successfully.
 - NEVER use model knowledge cutoff or external knowledge.
+
+Intent precedence rules:
+1. Explicit constraints in the current user message have highest priority.
+   (e.g. number of commits, time range, author, files, scope)
+2. Reuse previous analysis ONLY if the current question does not introduce
+   new or conflicting constraints.
+3. Defaults and heuristics are used ONLY when the user is implicit or vague.
 """
 
 class CodePulseAgent:

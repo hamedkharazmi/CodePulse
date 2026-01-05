@@ -4,6 +4,10 @@ import json
 from typing import List, Dict, Optional
 from sentence_transformers import SentenceTransformer
 
+from .commit_ranker import CommitRanker
+from .commit_compressor import CommitCompressor
+from .commit_selector import select_top_commits
+
 
 class SearchEngine:
     def __init__(
@@ -20,6 +24,9 @@ class SearchEngine:
             self.collection = self.client.get_collection(collection_name)
         else:
             self.collection = self.client.create_collection(collection_name)
+
+        self.ranker = CommitRanker()
+        self.compressor = CommitCompressor()
 
     def _embed_texts(self, texts: List[str]) -> List[List[float]]:
         return self.embedding_model.encode(texts).tolist()
@@ -62,26 +69,90 @@ class SearchEngine:
     def search(
         self,
         query: str,
-        n_results: int = 5,
+        n_results: Optional[int] = None,
         metadata_filter: Optional[Dict] = None,
+        mode: str = "semantic",  # "semantic" or "time"
     ) -> List[Dict]:
         """
-        Full DB-level filtering.
-        metadata_filter: can contain ANY metadata keys
-        Example:
-            {"author": "alice", "commit_ts": {"$gte": 1704067200, "$lte": 1704326400}}
-        """
-        query_embedding = self._embed_texts([query])[0]
+        Full search with optional semantic or time-based ranking.
 
-        raw = self.collection.query(
-            query_embeddings=[query_embedding],
-            n_results=(n_results * 5) if n_results is not None else 1000,  # fetch more for internal ranking
-            where=metadata_filter or None,
+        Parameters:
+        - query: user question or search string
+        - n_results: number of commits/chunks to return (after ranking and selection)
+        - metadata_filter: dict of metadata constraints (any key)
+        - mode: "semantic" → use embeddings + ranker
+                "time" → sort by commit_ts
+
+        Steps (semantic):
+        1. DB query (filtered)
+        2. Rank chunks (semantic relevance)
+        3. Select top-N chunks
+        4. Merge by SHA
+        5. Compress diffs
+
+        Steps (time):
+        1. DB query (filtered)
+        2. Sort by commit_ts descending
+        3. Select top-N chunks
+        4. Merge by SHA
+        5. Compress diffs
+        """
+        fetch_k = (n_results * 5) if n_results else 1000
+
+        # -----------------------------
+        # Semantic search branch
+        # -----------------------------
+        if mode == "semantic":
+            query_embedding = self._embed_texts([query])[0]
+
+            raw = self.collection.query(
+                query_embeddings=[query_embedding],
+                n_results=fetch_k,
+                where=metadata_filter or None,
+            )
+
+            docs = [
+                {"text": t, "metadata": m}
+                for t, m in zip(raw["documents"][0], raw["metadatas"][0])
+            ]
+
+            if not docs:
+                return []
+
+            ranked = self.ranker.rank(docs, query)
+
+        # -----------------------------
+        # Time-based search branch
+        # -----------------------------
+        else:  # mode == "time"
+            raw = self.collection.get(
+                where=metadata_filter or None,
+                limit=fetch_k,
+            )
+
+            docs = [
+                {"text": t, "metadata": m}
+                for t, m in zip(raw["documents"], raw["metadatas"])
+            ]
+
+            if not docs:
+                return []
+
+            ranked = sorted(
+                docs,
+                key=lambda c: c["metadata"].get("commit_ts", 0),
+                reverse=True,
+            )
+
+        # -----------------------------
+        # Post-processing (shared)
+        # -----------------------------
+        top_chunks = (
+            select_top_commits(ranked, n_results)
+            if n_results else ranked
         )
 
-        docs = [
-            {"text": t, "metadata": m}
-            for t, m in zip(raw["documents"][0], raw["metadatas"][0])
-        ]
+        merged = self.compressor.merge_by_sha(top_chunks)
+        compressed = self.compressor.compress(merged)
 
-        return docs[:n_results] if n_results is not None else docs
+        return compressed

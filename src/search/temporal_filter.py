@@ -5,8 +5,8 @@ from datetime import datetime
 
 def timescope_to_metadata(time_scope: Optional[TimeScope]) -> Dict:
     """
-    Convert TimeScope into a metadata filter dictionary.
-    This function does NOT know anything about Chroma.
+    Convert TimeScope into Chroma-compatible metadata filter.
+    Supports DATE_RANGE type.
     """
     if not time_scope:
         return {}
@@ -14,7 +14,6 @@ def timescope_to_metadata(time_scope: Optional[TimeScope]) -> Dict:
     if time_scope.type == "DATE_RANGE":
         try:
             start, end = map(str.strip, time_scope.value.split("to"))
-
             start_ts = int(datetime.fromisoformat(start).timestamp())
             end_ts = int(datetime.fromisoformat(end).timestamp())
 
