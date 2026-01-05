@@ -43,8 +43,6 @@ class CommitSearchTool:
         else:
             mode = "semantic"
 
-        print(f'Used {mode}')
-
         return self.engine.search(
             query=query,
             n_results=search_k,

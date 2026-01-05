@@ -92,6 +92,7 @@ import asyncio
 from dotenv import load_dotenv
 from src.search.search_engine import SearchEngine
 from src.agent.codepulse_agent import CodePulseAgent
+from src.logs.logger import codepulse_logger
 
 
 async def main():
@@ -99,12 +100,25 @@ async def main():
     engine = SearchEngine()
     agent = CodePulseAgent(engine)
 
+    print("CodePulse Agent initialized. Type 'exit' or 'quit' to end session.")
+    print("-" * 50)
+
     while True:
         q = input("> ")
         if q.lower() in {"exit", "quit"}:
+            print("Goodbye!")
             break
-        answer = await agent.run(q)
-        print(answer)
+
+        try:
+            # Log the interaction
+            with codepulse_logger.log_interaction(agent, q, "cli"):
+                answer = await agent.run(q)
+                print(answer)
+        except Exception as e:
+            print(f"Error: {e}")
+            codepulse_logger.log_error(agent, str(e))
+
+        print("-" * 50)
 
 
 if __name__ == "__main__":

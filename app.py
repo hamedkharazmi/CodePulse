@@ -3,7 +3,8 @@ import asyncio
 from dotenv import load_dotenv
 
 from src.search.search_engine import SearchEngine
-from src.agent.search_agent import init_search_agent
+from src.agent.codepulse_agent import CodePulseAgent
+from src.logs.logger import codepulse_logger
 
 
 # --- Initialization ---
@@ -14,8 +15,8 @@ def initialize_agent():
     st.write("🔄 Initializing commit search engine...")
     engine = SearchEngine()
 
-    st.write("🤖 Initializing agent...")
-    agent = init_search_agent(engine)
+    st.write("🤖 Initializing CodePulse agent...")
+    agent = CodePulseAgent(engine)
 
     return agent
 
@@ -53,11 +54,10 @@ if prompt := st.chat_input("Ask about a code change..."):
     # Assistant response
     with st.chat_message("assistant"):
         with st.spinner("Analyzing commits..."):
-            response = asyncio.run(
-                agent.run(user_prompt=prompt)
-            )
-            answer = response.output
-            st.markdown(answer)
+            # Log interaction start
+            with codepulse_logger.log_interaction(agent, prompt, "streamlit"):
+                answer = asyncio.run(agent.run(prompt))
+                st.markdown(answer)
 
     # Save assistant message
     st.session_state.messages.append(
