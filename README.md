@@ -6,7 +6,7 @@
 
 CodePulse treats a repository’s git history as a *knowledge base*, not just a log of changes. It answers questions about **intent, impact, and evolution** of a codebase — the things that are usually lost between commits.
 
-
+<!-- ![Demo](./images/demo.gif) -->
 
 ---
 
